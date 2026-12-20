@@ -10,7 +10,7 @@ create table if not exists public.channels (
   url text not null unique check (url ~ '^https?://'),
   description text not null check (char_length(description) between 10 and 300),
   category text not null check (category in (
-    'הארי פוטר','חדשות','ספורט','מוזיקה','גיימינג','סרטים וסדרות',
+    'ספרים','חדשות','ספורט','מוזיקה','גיימינג','סרטים וסדרות',
     'הומור','לימודים','טכנולוגיה','אוכל','אחר'
   )),
   image_url text,
@@ -94,8 +94,8 @@ create policy "admin delete channel images"
 -- values (
 --   'Gryffindor Empire 🦁',
 --   'https://whatsapp.com/channel/0029Vb8YSq7BVJky8DpkoF31',
---   'ערוץ הארי פוטר בעברית: חדשות על הסדרה החדשה, משחקים, חידות ועדכונים כל יום 🦁⚡',
---   'הארי פוטר',
+--   'ערוץ ספרים בעברית: חדשות על הסדרה החדשה, משחקים, חידות ועדכונים כל יום 🦁⚡',
+--   'ספרים',
 --   'approved'
 -- )
 -- on conflict (url) do nothing;
