@@ -48,7 +48,7 @@
 
   // ---------- ניווט בין מסכים ----------
   function showView(name) {
-    ["browse", "submit", "admin", "updates"].forEach(function (v) {
+    ["browse", "submit", "admin", "updates", "top", "stats", "faq"].forEach(function (v) {
       $("#view-" + v).hidden = v !== name;
     });
     $("#view-channel").hidden = true;
@@ -58,6 +58,8 @@
     });
     if (name === "admin") refreshAdmin();
     if (name === "updates") loadUpdates();
+    if (name === "top") renderTop();
+    if (name === "stats") renderStats();
   }
   document.querySelectorAll("[data-nav]").forEach(function (node) {
     node.addEventListener("click", function (e) {
@@ -219,7 +221,7 @@
 
   function openChannelPage(channel) {
     location.hash = "channel=" + channel.id;
-    ["browse", "submit", "admin", "updates"].forEach(function (v) { $("#view-" + v).hidden = true; });
+    ["browse", "submit", "admin", "updates", "top", "stats", "faq"].forEach(function (v) { $("#view-" + v).hidden = true; });
     $("#view-channel").hidden = false;
     var page = $("#channel-page");
     page.innerHTML = "";
@@ -812,6 +814,47 @@
     }).catch(function (err) {
       status.textContent = "שגיאה: " + (err.message || err);
     }).then(function () { $("#update-send").disabled = false; });
+  });
+
+  function renderTop() {
+    var list = $("#top-list");
+    list.innerHTML = "";
+    var sorted = state.channels.slice().sort(function (x, y) {
+      var ax = x.rating_count ? x.rating_sum / x.rating_count : 0;
+      var ay = y.rating_count ? y.rating_sum / y.rating_count : 0;
+      return ay - ax || (y.clicks || 0) - (x.clicks || 0);
+    }).slice(0, 5);
+    sorted.forEach(function (c, i) {
+      var wrap = el("div", "top-wrap");
+      wrap.appendChild(el("div", "top-rank", ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"][i]));
+      wrap.appendChild(channelCard(c));
+      list.appendChild(wrap);
+    });
+  }
+
+  function renderStats() {
+    var box = $("#site-stats");
+    box.innerHTML = "";
+    function stat(label, value) {
+      var card = el("div", "card stat-card");
+      card.appendChild(el("h3", null, String(value)));
+      card.appendChild(el("p", null, label));
+      box.appendChild(card);
+    }
+    stat("ערוצים באתר", state.channels.length);
+    stat("הצטרפויות דרך האתר", state.channels.reduce(function (s2, c) { return s2 + (c.clicks || 0); }, 0));
+    stat("דירוגים", state.channels.reduce(function (s2, c) { return s2 + (c.rating_count || 0); }, 0));
+    if (supabase) {
+      supabase.from("comments").select("id", { count: "exact", head: true }).then(function (res) {
+        stat("תגובות", res.count || 0);
+      });
+    }
+  }
+
+  $("#random-btn").addEventListener("click", function () {
+    if (!state.channels.length) return;
+    var c = state.channels[Math.floor(Math.random() * state.channels.length)];
+    openChannelPage(c);
   });
 
   // ---------- התחלה ----------
