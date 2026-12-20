@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://channelzoon-s7nd.vercel.app/sitemap.xml
