@@ -1,0 +1,415 @@
+// ChannelZoon — לוגיקת האתר (Vanilla JS + Supabase)
+(function () {
+  "use strict";
+
+  var CATEGORIES = [
+    "הארי פוטר", "חדשות", "ספורט", "מוזיקה", "גיימינג", "סרטים וסדרות",
+    "הומור", "לימודים", "טכנולוגיה", "אוכל", "אחר",
+  ];
+
+  var cfg = window.CHANNELZOON_CONFIG || {};
+  var configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+  var supabase = configured
+    ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
+    : null;
+
+  var state = {
+    channels: [],        // מאושרים (לתצוגה ציבורית)
+    category: "הכל",
+    search: "",
+    imageBlob: null,     // תמונה מעובדת (ריבוע, JPEG) לפני העלאה
+  };
+
+  function $(sel) { return document.querySelector(sel); }
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function setStatus(node, msg, kind) {
+    node.textContent = msg || "";
+    node.className = "status" + (kind ? " " + kind : "");
+  }
+
+  // ---------- ניווט בין מסכים ----------
+  function showView(name) {
+    ["browse", "submit", "admin"].forEach(function (v) {
+      $("#view-" + v).hidden = v !== name;
+    });
+    document.querySelectorAll(".nav-btn").forEach(function (btn) {
+      btn.classList.toggle("active", btn.dataset.nav === name);
+    });
+    if (name === "admin") refreshAdmin();
+  }
+  document.querySelectorAll("[data-nav]").forEach(function (node) {
+    node.addEventListener("click", function (e) {
+      e.preventDefault();
+      showView(node.dataset.nav);
+    });
+  });
+
+  // ---------- קטגוריות ----------
+  function renderCategories() {
+    var box = $("#categories");
+    box.innerHTML = "";
+    ["הכל"].concat(CATEGORIES).forEach(function (cat) {
+      var count = cat === "הכל"
+        ? state.channels.length
+        : state.channels.filter(function (c) { return c.category === cat; }).length;
+      var chip = el("button", "chip" + (state.category === cat ? " active" : ""));
+      chip.appendChild(document.createTextNode(cat + " "));
+      chip.appendChild(el("span", "count", "(" + count + ")"));
+      chip.addEventListener("click", function () {
+        state.category = cat;
+        renderCategories();
+        renderChannels();
+      });
+      box.appendChild(chip);
+    });
+  }
+
+  var submitCategory = $("#submit-category");
+  CATEGORIES.forEach(function (cat) {
+    var opt = el("option", null, cat);
+    opt.value = cat;
+    submitCategory.appendChild(opt);
+  });
+
+  // ---------- כרטיס ערוץ ----------
+  function avatarNode(channel, large) {
+    var avatar = el("div", "avatar" + (large ? " avatar-lg" : ""));
+    if (channel.image_url) {
+      var img = document.createElement("img");
+      img.src = channel.image_url;
+      img.alt = channel.name;
+      img.loading = "lazy";
+      avatar.appendChild(img);
+    } else {
+      avatar.textContent = (channel.name || "?").trim().charAt(0).toUpperCase();
+    }
+    return avatar;
+  }
+
+  function copyButton(url) {
+    var btn = el("button", "btn", "העתקת קישור");
+    btn.addEventListener("click", function () {
+      function done() {
+        btn.textContent = "הקישור הועתק! ✓";
+        setTimeout(function () { btn.textContent = "העתקת קישור"; }, 2000);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
+      } else {
+        fallbackCopy(url);
+        done();
+      }
+    });
+    return btn;
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+
+  function channelCard(channel) {
+    var card = el("article", "card");
+    var head = el("div", "card-head");
+    head.appendChild(avatarNode(channel));
+    var titles = el("div");
+    titles.appendChild(el("h3", null, channel.name));
+    titles.appendChild(el("span", "cat", channel.category));
+    head.appendChild(titles);
+    card.appendChild(head);
+    card.appendChild(el("p", null, channel.description));
+
+    var actions = el("div", "card-actions");
+    var join = el("a", "btn btn-join", "הצטרפות לערוץ");
+    join.href = channel.url;
+    join.target = "_blank";
+    join.rel = "noopener noreferrer";
+    actions.appendChild(join);
+    actions.appendChild(copyButton(channel.url));
+    card.appendChild(actions);
+    return card;
+  }
+
+  function renderChannels() {
+    var grid = $("#channel-grid");
+    grid.innerHTML = "";
+    var q = state.search.trim().toLowerCase();
+    var visible = state.channels.filter(function (c) {
+      if (state.category !== "הכל" && c.category !== state.category) return false;
+      if (!q) return true;
+      return (c.name + " " + c.description + " " + c.category).toLowerCase().indexOf(q) !== -1;
+    });
+    visible.forEach(function (c) { grid.appendChild(channelCard(c)); });
+    $("#empty-state").hidden = visible.length !== 0;
+  }
+
+  $("#search").addEventListener("input", function (e) {
+    state.search = e.target.value;
+    renderChannels();
+  });
+
+  // ---------- טעינת ערוצים מאושרים ----------
+  function loadChannels() {
+    var status = $("#browse-status");
+    if (!configured) {
+      setStatus(status, "האתר לא מחובר עדיין למסד הנתונים (ראו הודעה למעלה).", "error");
+      renderCategories();
+      renderChannels();
+      return Promise.resolve();
+    }
+    setStatus(status, "טוען ערוצים…");
+    return supabase
+      .from("channels")
+      .select("id,name,url,description,category,image_url,created_at")
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .then(function (res) {
+        if (res.error) throw res.error;
+        state.channels = res.data || [];
+        setStatus(status, "");
+        renderCategories();
+        renderChannels();
+      })
+      .catch(function (err) {
+        console.error(err);
+        setStatus(status, "אופס, לא הצלחנו לטעון את הערוצים. נסו לרענן.", "error");
+      });
+  }
+
+  // ---------- תמונה: חיתוך לריבוע והקטנה ----------
+  function processImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var size = Math.min(img.naturalWidth, img.naturalHeight);
+        var out = Math.min(size, 512);
+        var canvas = document.createElement("canvas");
+        canvas.width = out;
+        canvas.height = out;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(
+          img,
+          (img.naturalWidth - size) / 2, (img.naturalHeight - size) / 2, size, size,
+          0, 0, out, out
+        );
+        canvas.toBlob(function (blob) {
+          if (blob) resolve(blob); else reject(new Error("image"));
+        }, "image/jpeg", 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("image")); };
+      img.src = url;
+    });
+  }
+
+  var imageInput = $("#image-input");
+  imageInput.addEventListener("change", function () {
+    var file = imageInput.files && imageInput.files[0];
+    var preview = $("#image-preview");
+    if (!file) return;
+    processImage(file).then(function (blob) {
+      state.imageBlob = blob;
+      preview.innerHTML = "";
+      var img = document.createElement("img");
+      img.src = URL.createObjectURL(blob);
+      img.alt = "תצוגה מקדימה";
+      preview.appendChild(img);
+      preview.hidden = false;
+      $("#image-clear").hidden = false;
+    }).catch(function () {
+      setStatus($("#submit-status"), "התמונה לא נקראה, נסו קובץ אחר.", "error");
+      imageInput.value = "";
+    });
+  });
+  $("#image-clear").addEventListener("click", function () {
+    state.imageBlob = null;
+    imageInput.value = "";
+    $("#image-preview").hidden = true;
+    $("#image-clear").hidden = true;
+  });
+
+  // ---------- הוספת ערוץ ----------
+  $("#submit-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var status = $("#submit-status");
+    var btn = $("#submit-btn");
+    if (!configured) {
+      setStatus(status, "האתר לא מחובר עדיין למסד הנתונים — אי אפשר לשלוח כרגע.", "error");
+      return;
+    }
+    var form = e.target;
+    var fields = form.elements;
+    var name = fields.namedItem("name").value.trim();
+    var url = fields.namedItem("url").value.trim();
+    var category = fields.namedItem("category").value;
+    var description = fields.namedItem("description").value.trim();
+
+    if (name.length < 2) return setStatus(status, "שם הערוץ קצר מדי.", "error");
+    if (!/^https?:\/\/.+\..+/.test(url)) return setStatus(status, "הקישור לא נראה תקין — צריך קישור מלא שמתחיל ב־https://", "error");
+    if (description.length < 10) return setStatus(status, "התיאור קצר מדי (לפחות 10 תווים).", "error");
+
+    btn.disabled = true;
+    setStatus(status, "שולח…");
+
+    var imageUrlPromise = Promise.resolve(null);
+    if (state.imageBlob) {
+      var path = Date.now() + "-" + Math.random().toString(36).slice(2, 10) + ".jpg";
+      imageUrlPromise = supabase.storage
+        .from("channel-images")
+        .upload(path, state.imageBlob, { contentType: "image/jpeg" })
+        .then(function (res) {
+          if (res.error) throw res.error;
+          return supabase.storage.from("channel-images").getPublicUrl(path).data.publicUrl;
+        });
+    }
+
+    imageUrlPromise
+      .then(function (imageUrl) {
+        return supabase.from("channels").insert({
+          name: name, url: url, category: category,
+          description: description, image_url: imageUrl, status: "pending",
+        });
+      })
+      .then(function (res) {
+        if (res.error) {
+          if (res.error.code === "23505") {
+            throw new Error("הערוץ הזה כבר נמצא באתר (אותו קישור).");
+          }
+          throw res.error;
+        }
+        form.reset();
+        $("#image-clear").click();
+        setStatus(status, "הערוץ הוגש! 🎉 הוא יופיע באתר אחרי אישור.", "success");
+      })
+      .catch(function (err) {
+        console.error(err);
+        setStatus(status, err.message || "משהו השתבש בשליחה, נסו שוב.", "error");
+      })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  // ---------- ניהול (אדמין) ----------
+  function adminItem(channel, isPending) {
+    var item = el("div", "admin-item");
+    item.appendChild(avatarNode(channel));
+    var info = el("div", "info");
+    info.appendChild(el("strong", null, channel.name + " · " + channel.category));
+    info.appendChild(el("p", null, channel.description));
+    var link = el("a", "url", channel.url);
+    link.href = channel.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    info.appendChild(link);
+    item.appendChild(info);
+
+    var actions = el("div", "actions");
+    if (isPending) {
+      var approve = el("button", "btn btn-join", "אישור ✓");
+      approve.addEventListener("click", function () { decide(channel, "approve", approve); });
+      var reject = el("button", "btn btn-danger", "דחייה ✗");
+      reject.addEventListener("click", function () { decide(channel, "delete", reject); });
+      actions.appendChild(approve);
+      actions.appendChild(reject);
+    } else {
+      var remove = el("button", "btn btn-danger", "הסרה מהאתר");
+      remove.addEventListener("click", function () {
+        if (window.confirm("להסיר את ״" + channel.name + "״ מהאתר?")) {
+          decide(channel, "delete", remove);
+        }
+      });
+      actions.appendChild(remove);
+    }
+    item.appendChild(actions);
+    return item;
+  }
+
+  function decide(channel, action, btn) {
+    var status = $("#admin-status");
+    btn.disabled = true;
+    var query = action === "approve"
+      ? supabase.from("channels").update({ status: "approved" }).eq("id", channel.id)
+      : supabase.from("channels").delete().eq("id", channel.id);
+    query.then(function (res) {
+      if (res.error) throw res.error;
+      setStatus(status, action === "approve" ? "הערוץ אושר ומופיע באתר ✓" : "הערוץ הוסר.", "success");
+      return Promise.all([refreshAdmin(), loadChannels()]);
+    }).catch(function (err) {
+      console.error(err);
+      btn.disabled = false;
+      setStatus(status, "הפעולה נכשלה: " + (err.message || err), "error");
+    });
+  }
+
+  function refreshAdmin() {
+    if (!configured) return Promise.resolve();
+    return supabase.auth.getSession().then(function (res) {
+      var session = res.data && res.data.session;
+      $("#login-form").hidden = Boolean(session);
+      $("#admin-panel").hidden = !session;
+      if (!session) return;
+      $("#admin-user").textContent = "מחובר כ־" + (session.user.email || "");
+      return supabase
+        .from("channels")
+        .select("id,name,url,description,category,image_url,status,created_at")
+        .order("created_at", { ascending: false })
+        .then(function (r) {
+          if (r.error) throw r.error;
+          var pending = r.data.filter(function (c) { return c.status === "pending"; });
+          var approved = r.data.filter(function (c) { return c.status === "approved"; });
+          $("#pending-count").textContent = pending.length;
+          $("#approved-count").textContent = approved.length;
+          var pList = $("#pending-list");
+          pList.innerHTML = "";
+          pending.forEach(function (c) { pList.appendChild(adminItem(c, true)); });
+          $("#pending-empty").hidden = pending.length !== 0;
+          var aList = $("#approved-list");
+          aList.innerHTML = "";
+          approved.forEach(function (c) { aList.appendChild(adminItem(c, false)); });
+        });
+    }).catch(function (err) {
+      console.error(err);
+      setStatus($("#admin-status"), "שגיאה בטעינת הניהול: " + (err.message || err), "error");
+    });
+  }
+
+  $("#login-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var status = $("#login-status");
+    if (!configured) {
+      setStatus(status, "האתר לא מחובר עדיין למסד הנתונים.", "error");
+      return;
+    }
+    setStatus(status, "מתחבר…");
+    supabase.auth.signInWithPassword({
+      email: e.target.email.value.trim(),
+      password: e.target.password.value,
+    }).then(function (res) {
+      if (res.error) throw res.error;
+      setStatus(status, "");
+      refreshAdmin();
+    }).catch(function (err) {
+      setStatus(status, "ההתחברות נכשלה — בדקו מייל וסיסמה.", "error");
+      console.error(err);
+    });
+  });
+
+  $("#logout-btn").addEventListener("click", function () {
+    supabase.auth.signOut().then(refreshAdmin);
+  });
+
+  // ---------- התחלה ----------
+  if (!configured) $("#setup-banner").hidden = false;
+  renderCategories();
+  loadChannels();
+})();
