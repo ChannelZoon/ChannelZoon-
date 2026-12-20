@@ -87,6 +87,14 @@
         <p id="update-status" class="muted"></p>
       </div>
       <div id="updates-list"></div>
+      <div id="status-viewer" hidden>
+        <div id="status-bars"></div>
+        <button id="status-close" aria-label="סגירה">✕</button>
+        <img id="status-img" alt="" />
+        <p id="status-text"></p>
+        <button id="status-prev" aria-label="הקודם"></button>
+        <button id="status-next" aria-label="הבא"></button>
+      </div>
     </section>
 
     <section id="view-submit" class="view" hidden>
@@ -164,6 +172,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
