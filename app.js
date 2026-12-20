@@ -219,7 +219,8 @@
     return card;
   }
 
-  function openChannelPage(channel) {
+  function openChannelPage(channel, fromRandom) {
+    $("#channel-dice").hidden = !fromRandom;
     location.hash = "channel=" + channel.id;
     ["browse", "submit", "admin", "updates", "top", "stats", "faq"].forEach(function (v) { $("#view-" + v).hidden = true; });
     $("#view-channel").hidden = false;
@@ -854,7 +855,12 @@
   $("#random-btn").addEventListener("click", function () {
     if (!state.channels.length) return;
     var c = state.channels[Math.floor(Math.random() * state.channels.length)];
-    openChannelPage(c);
+    openChannelPage(c, true);
+  });
+  $("#channel-dice").addEventListener("click", function () {
+    if (!state.channels.length) return;
+    var c = state.channels[Math.floor(Math.random() * state.channels.length)];
+    openChannelPage(c, true);
   });
 
   // ---------- התחלה ----------
