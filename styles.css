@@ -171,3 +171,14 @@ body { font-size: 15px; }
 .site-footer { padding: 16px 12px 28px; }
 
 #sort { padding: 9px 14px; border-radius: 999px; border: 1px solid #cfded4; background: var(--surface); color: var(--text); font-family: inherit; margin-top: 8px; }
+
+.card { position: relative; overflow: hidden; }
+.new-badge {
+  position: absolute; top: 14px; left: -34px; z-index: 2;
+  transform: rotate(-38deg);
+  background: linear-gradient(90deg, #0b6b38, #18b45e);
+  color: #fff; font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900; font-style: italic; letter-spacing: 3px;
+  font-size: 1rem; padding: 5px 42px;
+  box-shadow: 0 3px 10px rgba(11,107,56,.45);
+}
