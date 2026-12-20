@@ -39,6 +39,10 @@
     <button class="drawer-item" data-nav="updates">📸 סטורי ועדכונים</button>
     <button class="drawer-item" data-nav="submit">➕ הוספת ערוץ</button>
     <button class="drawer-item" data-nav="admin">🔐 ניהול</button>
+    <button class="drawer-item" id="random-btn">🎲 ערוץ אקראי</button>
+    <button class="drawer-item" data-nav="top">🏆 טבלת מובילים</button>
+    <button class="drawer-item" data-nav="stats">📊 סטטיסטיקות האתר</button>
+    <button class="drawer-item" data-nav="faq">❓ שאלות נפוצות</button>
   </div>
   <main class="wrap">
     <!-- ===== גילוי ערוצים ===== -->
@@ -95,6 +99,25 @@
         <button id="status-prev" aria-label="הקודם"></button>
         <button id="status-next" aria-label="הבא"></button>
       </div>
+    </section>
+
+    <section id="view-top" class="view" hidden>
+      <h2 class="section-title">🏆 טופ 5 הערוצים</h2>
+      <div id="top-list" class="grid"></div>
+    </section>
+
+    <section id="view-stats" class="view" hidden>
+      <h2 class="section-title">📊 סטטיסטיקות האתר</h2>
+      <div id="site-stats" class="grid"></div>
+    </section>
+
+    <section id="view-faq" class="view" hidden>
+      <h2 class="section-title">❓ שאלות נפוצות</h2>
+      <div class="card"><h3>איך מגישים ערוץ לאתר?</h3><p>לוחצים על "הוספת ערוץ", ממלאים שם, קישור, קטגוריה ותיאור קצר, ואחרי אישור המנהל הערוץ מופיע באתר.</p></div>
+      <div class="card"><h3>כמה זמן לוקח לאשר ערוץ?</h3><p>המנהל בודק את הערוצים הממתינים ומאשר בדרך כלל תוך זמן קצר.</p></div>
+      <div class="card"><h3>איך מדרגים ערוץ?</h3><p>לוחצים על הכוכבים בכרטיס הערוץ. אפשר לשנות את הדירוג בכל זמן.</p></div>
+      <div class="card"><h3>מה זה ערוץ היום ומומלצים?</h3><p>ערוצים שהמנהל בחר להבליט בראש האתר.</p></div>
+      <div class="card"><h3>איך מדווחים על ערוץ בעייתי?</h3><p>לוחצים על כפתור "🚩 דיווח" בכרטיס הערוץ, והדיווח מגיע למנהל.</p></div>
     </section>
 
     <section id="view-submit" class="view" hidden>
@@ -172,6 +195,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
