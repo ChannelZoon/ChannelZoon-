@@ -731,7 +731,8 @@
     supabase.from("updates").select("id,text,image_url,created_at")
       .order("created_at", { ascending: false }).limit(50)
       .then(function (res) {
-        (res.data || []).forEach(function (u) {
+        state.updates = res.data || [];
+        (res.data || []).forEach(function (u, idx) {
           var card = el("article", "card update-card");
           if (u.image_url) {
             var img = el("img", "update-img");
@@ -741,6 +742,7 @@
           }
           card.appendChild(el("p", null, u.text));
           card.appendChild(el("span", "muted", new Date(u.created_at).toLocaleString("he-IL")));
+          card.addEventListener("click", function () { openStatus(idx); });
           if (state.isAdmin) {
             var del = el("button", "btn btn-danger", "מחיקה");
             del.addEventListener("click", function () {
@@ -753,6 +755,38 @@
         if (!(res.data || []).length) list.appendChild(el("p", "empty", "עדיין אין עדכונים."));
       });
   }
+
+  var statusTimer = null;
+  function openStatus(idx) {
+    var updates = state.updates || [];
+    if (!updates.length) return;
+    state.statusIdx = Math.max(0, Math.min(idx, updates.length - 1));
+    var u = updates[state.statusIdx];
+    $("#status-viewer").hidden = false;
+    var bars = $("#status-bars");
+    bars.innerHTML = "";
+    updates.forEach(function (_, i) {
+      var bar = el("div", "status-bar" + (i < state.statusIdx ? " done" : i === state.statusIdx ? " active" : ""));
+      bar.appendChild(el("span"));
+      bars.appendChild(bar);
+    });
+    var img = $("#status-img");
+    img.hidden = !u.image_url;
+    if (u.image_url) img.src = u.image_url;
+    $("#status-text").textContent = u.text;
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(function () {
+      if (state.statusIdx < updates.length - 1) openStatus(state.statusIdx + 1);
+      else closeStatus();
+    }, 5000);
+  }
+  function closeStatus() {
+    $("#status-viewer").hidden = true;
+    clearTimeout(statusTimer);
+  }
+  $("#status-close").addEventListener("click", closeStatus);
+  $("#status-next").addEventListener("click", function () { openStatus((state.statusIdx || 0) + 1); });
+  $("#status-prev").addEventListener("click", function () { openStatus((state.statusIdx || 0) - 1); });
 
   $("#update-send").addEventListener("click", function () {
     var text = $("#update-text").value.trim();
