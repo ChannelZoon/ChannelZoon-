@@ -126,3 +126,15 @@ body {
 
 .section-title { margin: 28px 0 4px; font-size: 1.4rem; }
 #featured-section .card { border: 2px solid var(--accent); }
+
+.logo { display: inline-flex; align-items: center; gap: 8px; }
+.logo-mark { width: 34px; height: 34px; }
+.card-meta { display: flex; gap: 14px; color: var(--muted); font-size: .9rem; flex-wrap: wrap; }
+.stars { display: flex; gap: 2px; }
+.star { background: none; border: none; cursor: pointer; font-size: 1.3rem; color: #c9d4cc; padding: 0 2px; }
+.star.on, .star:hover { color: #f5a623; }
+html.dark { --bg: #0e1512; --surface: #182019; --surface-2: #223028; --text: #eef5f0; --muted: #a9bcae; }
+html.dark body { background: linear-gradient(180deg,#12241a 0,var(--bg) 320px); }
+html.dark .site-header { background: rgba(14,21,18,.92); border-bottom-color: #26362c; }
+html.dark .card, html.dark .admin-item { border-color: #26362c; }
+html.dark .nav-btn, html.dark .chip, html.dark .btn, html.dark #search, html.dark .form input, html.dark .form select, html.dark .form textarea { border-color: #33473a; }
