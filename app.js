@@ -4,7 +4,7 @@
 
   var CATEGORIES = [
     "ספרים", "חדשות", "ספורט", "מוזיקה", "גיימינג", "סרטים וסדרות",
-    "הומור", "לימודים", "טכנולוגיה", "אוכל", "אחר",
+    "הומור", "לימודים", "טכנולוגיה", "אוכל", "בישול", "כושר ובריאות", "אחר",
   ];
 
   var cfg = window.CHANNELZOON_CONFIG || {};
@@ -31,6 +31,18 @@
     node.textContent = msg || "";
     node.className = "status" + (kind ? " " + kind : "");
   }
+
+  // ---------- מצב כהה ----------
+  var themeBtn = $("#theme-btn");
+  function applyTheme(dark) {
+    document.documentElement.classList.toggle("dark", dark);
+    themeBtn.textContent = dark ? "☀️ מצב בהיר" : "🌙 מצב כהה";
+    localStorage.setItem("cz-theme", dark ? "dark" : "light");
+  }
+  applyTheme(localStorage.getItem("cz-theme") === "dark");
+  themeBtn.addEventListener("click", function () {
+    applyTheme(!document.documentElement.classList.contains("dark"));
+  });
 
   // ---------- ניווט בין מסכים ----------
   function showView(name) {
@@ -128,13 +140,41 @@
     head.appendChild(titles);
     card.appendChild(head);
     card.appendChild(el("p", null, channel.description));
+    var meta = el("div", "card-meta");
+    var avg = channel.rating_count ? (channel.rating_sum / channel.rating_count).toFixed(1) : null;
+    meta.appendChild(el("span", null, avg ? "⭐ " + avg + " (" + channel.rating_count + ")" : "⭐ עדיין אין דירוג"));
+    meta.appendChild(el("span", null, "👥 " + (channel.clicks || 0) + " הצטרפויות"));
+    card.appendChild(meta);
+    var stars = el("div", "stars");
+    var myRating = Number(localStorage.getItem("cz-rating-" + channel.id) || 0);
+    for (var i = 1; i <= 5; i++) {
+      (function (n) {
+        var star = el("button", "star" + (n <= myRating ? " on" : ""), "★");
+        star.title = "דירוג " + n;
+        star.addEventListener("click", function () {
+          if (localStorage.getItem("cz-rating-" + channel.id)) return;
+          localStorage.setItem("cz-rating-" + channel.id, n);
+          if (supabase) supabase.rpc("rate_channel", { cid: channel.id, stars: n }).then(loadChannels);
+        });
+        stars.appendChild(star);
+      })(i);
+    }
+    card.appendChild(stars);
 
     var actions = el("div", "card-actions");
     var join = el("a", "btn btn-join", "הצטרפות לערוץ");
     join.href = channel.url;
     join.target = "_blank";
     join.rel = "noopener noreferrer";
+    join.addEventListener("click", function () {
+      if (supabase) supabase.rpc("increment_clicks", { cid: channel.id });
+    });
     actions.appendChild(join);
+    var share = el("a", "btn", "שיתוף בוואטסאפ");
+    share.href = "https://wa.me/?text=" + encodeURIComponent("מצאתי ערוץ מעולה: " + channel.name + "\n" + channel.url + "\nעוד ערוצים ב-ChannelZoon: https://channelzoon-s7nd.vercel.app");
+    share.target = "_blank";
+    share.rel = "noopener noreferrer";
+    actions.appendChild(share);
     actions.appendChild(copyButton(channel.url));
     card.appendChild(actions);
     return card;
@@ -146,6 +186,13 @@
     fGrid.innerHTML = "";
     featured.forEach(function (c) { fGrid.appendChild(channelCard(c)); });
     $("#featured-section").hidden = featured.length === 0;
+    var dailyGrid = $("#daily-grid");
+    dailyGrid.innerHTML = "";
+    if (state.channels.length) {
+      var dayIndex = Math.floor(Date.now() / 86400000) % state.channels.length;
+      dailyGrid.appendChild(channelCard(state.channels[dayIndex]));
+    }
+    $("#daily-section").hidden = state.channels.length === 0;
     var grid = $("#channel-grid");
     grid.innerHTML = "";
     var q = state.search.trim().toLowerCase();
@@ -175,7 +222,7 @@
     setStatus(status, "טוען ערוצים…");
     return supabase
       .from("channels")
-      .select("id,name,url,description,category,image_url,featured,created_at")
+      .select("id,name,url,description,category,image_url,featured,clicks,rating_sum,rating_count,created_at")
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .then(function (res) {
