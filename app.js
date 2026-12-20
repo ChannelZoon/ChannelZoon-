@@ -134,12 +134,14 @@
 
   function channelCard(channel) {
     var card = el("article", "card");
+    if (channel.created_at && (Date.now() - new Date(channel.created_at).getTime()) < 7 * 86400000) {
+      card.appendChild(el("span", "new-badge", "NEW"));
+    }
     var head = el("div", "card-head");
     head.appendChild(avatarNode(channel));
     var titles = el("div");
     titles.appendChild(el("h3", null, channel.name));
-    var isNew = channel.created_at && (Date.now() - new Date(channel.created_at).getTime()) < 7 * 86400000;
-    titles.appendChild(el("span", "cat", channel.category + (channel.featured ? " · ⭐ מומלץ" : "") + (isNew ? " · 🆕 חדש" : "")));
+    titles.appendChild(el("span", "cat", channel.category + (channel.featured ? " · ⭐ מומלץ" : "")));
     head.appendChild(titles);
     card.appendChild(head);
     card.appendChild(el("p", null, channel.description));
@@ -156,7 +158,9 @@
         star.addEventListener("click", function () {
           if (localStorage.getItem("cz-rating-" + channel.id)) return;
           localStorage.setItem("cz-rating-" + channel.id, n);
-          if (supabase) supabase.rpc("rate_channel", { cid: channel.id, stars: n }).then(loadChannels);
+          if (supabase) supabase.from("ratings").insert({ channel_id: channel.id, stars: n })
+            .then(function () { return supabase.rpc("recalc_rating", { cid: channel.id }); })
+            .then(loadChannels);
         });
         stars.appendChild(star);
       })(i);
@@ -617,6 +621,39 @@
                     rbox.appendChild(row);
                   });
                   if (!(rr.data || []).length) rbox.appendChild(el("p", "empty", "אין דיווחים."));
+                  return supabase.from("ratings").select("id,channel_id,stars,created_at")
+                    .order("created_at", { ascending: false }).limit(50)
+                    .then(function (tr) {
+                      var tbox = $("#admin-ratings");
+                      tbox.innerHTML = "";
+                      (tr.data || []).forEach(function (rt) {
+                        var row = el("div", "admin-item");
+                        var info = el("div", "info");
+                        var ch = r.data.filter(function (c) { return c.id === rt.channel_id; })[0];
+                        info.appendChild(el("strong", null, (ch ? ch.name : "ערוץ") + " · " + "★".repeat(rt.stars) + " (" + rt.stars + ")"));
+                        row.appendChild(info);
+                        var edit = el("button", "btn", "שינוי דירוג");
+                        edit.addEventListener("click", function () {
+                          var v = window.prompt("דירוג חדש בין 1 ל-5:", rt.stars);
+                          if (v === null) return;
+                          var n = Number(v);
+                          if (!(n >= 1 && n <= 5)) { window.alert("נא להכניס מספר בין 1 ל-5"); return; }
+                          supabase.from("ratings").update({ stars: n }).eq("id", rt.id)
+                            .then(function () { return supabase.rpc("recalc_rating", { cid: rt.channel_id }); })
+                            .then(function () { return Promise.all([refreshAdmin(), loadChannels()]); });
+                        });
+                        var del = el("button", "btn btn-danger", "מחיקת דירוג");
+                        del.addEventListener("click", function () {
+                          supabase.from("ratings").delete().eq("id", rt.id)
+                            .then(function () { return supabase.rpc("recalc_rating", { cid: rt.channel_id }); })
+                            .then(function () { return Promise.all([refreshAdmin(), loadChannels()]); });
+                        });
+                        row.appendChild(edit);
+                        row.appendChild(del);
+                        tbox.appendChild(row);
+                      });
+                      if (!(tr.data || []).length) tbox.appendChild(el("p", "empty", "אין דירוגים עדיין."));
+                    });
                 });
             });
         });
