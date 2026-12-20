@@ -138,3 +138,9 @@ html.dark body { background: linear-gradient(180deg,#12241a 0,var(--bg) 320px); 
 html.dark .site-header { background: rgba(14,21,18,.92); border-bottom-color: #26362c; }
 html.dark .card, html.dark .admin-item { border-color: #26362c; }
 html.dark .nav-btn, html.dark .chip, html.dark .btn, html.dark #search, html.dark .form input, html.dark .form select, html.dark .form textarea { border-color: #33473a; }
+
+.comments { display: flex; flex-direction: column; gap: 8px; }
+.comment { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; overflow-wrap: anywhere; }
+.comment-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.comment-form input { padding: 9px 12px; border-radius: 999px; border: 1px solid #cfded4; background: var(--surface); color: var(--text); font-family: inherit; }
+.comment-text { flex: 1; min-width: 140px; }
