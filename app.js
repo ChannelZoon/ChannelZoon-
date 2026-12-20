@@ -691,5 +691,13 @@
   // ---------- התחלה ----------
   if (!configured) $("#setup-banner").hidden = false;
   renderCategories();
+  if (supabase) {
+    supabase.auth.getSession().then(function (res) {
+      state.isAdmin = Boolean(res.data && res.data.session);
+    });
+    supabase.auth.onAuthStateChange(function (event, session) {
+      state.isAdmin = Boolean(session);
+    });
+  }
   loadChannels();
 })();
