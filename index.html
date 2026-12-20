@@ -19,6 +19,7 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="logo" href="#" data-nav="browse"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#128c4a"/><path d="M12 21v6l4 1 2 7h4l-2-7 14 6V14L16 20z" fill="#fff"/><path d="M37 19c2 3 2 7 0 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>ChannelZoon</a>
+      <button id="menu-btn" class="nav-btn" aria-label="תפריט">☰</button>
       <nav class="main-nav">
         <button class="nav-btn active" data-nav="browse">גילוי ערוצים</button>
         <button class="nav-btn" data-nav="submit">➕ הוספת ערוץ</button>
@@ -33,6 +34,12 @@
     <span>חסרים פרטי Supabase בקובץ <code>config.js</code> — ראו את שלבי ההקמה ב־README.</span>
   </div>
 
+  <div id="drawer" hidden>
+    <button class="drawer-item" data-nav="browse">🏠 גילוי ערוצים</button>
+    <button class="drawer-item" data-nav="updates">📸 סטורי ועדכונים</button>
+    <button class="drawer-item" data-nav="submit">➕ הוספת ערוץ</button>
+    <button class="drawer-item" data-nav="admin">🔐 ניהול</button>
+  </div>
   <main class="wrap">
     <!-- ===== גילוי ערוצים ===== -->
     <section id="view-browse" class="view">
@@ -69,6 +76,17 @@
         <button id="channel-copy" class="btn">העתקת קישור לעמוד</button>
         <a id="channel-share" class="btn btn-primary" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
       </div>
+    </section>
+
+    <section id="view-updates" class="view" hidden>
+      <h2 class="section-title">📸 סטורי ועדכונים</h2>
+      <div id="update-form" hidden>
+        <textarea id="update-text" rows="3" maxlength="500" placeholder="כתוב עדכון…"></textarea>
+        <input id="update-image" type="file" accept="image/*" />
+        <button id="update-send" class="btn btn-primary">פרסום עדכון</button>
+        <p id="update-status" class="muted"></p>
+      </div>
+      <div id="updates-list"></div>
     </section>
 
     <section id="view-submit" class="view" hidden>
