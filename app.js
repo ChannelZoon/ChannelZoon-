@@ -124,7 +124,7 @@
     head.appendChild(avatarNode(channel));
     var titles = el("div");
     titles.appendChild(el("h3", null, channel.name));
-    titles.appendChild(el("span", "cat", channel.category));
+    titles.appendChild(el("span", "cat", channel.category + (channel.featured ? " · ⭐ מומלץ" : "")));
     head.appendChild(titles);
     card.appendChild(head);
     card.appendChild(el("p", null, channel.description));
@@ -141,6 +141,11 @@
   }
 
   function renderChannels() {
+    var featured = state.channels.filter(function (c) { return c.featured; });
+    var fGrid = $("#featured-grid");
+    fGrid.innerHTML = "";
+    featured.forEach(function (c) { fGrid.appendChild(channelCard(c)); });
+    $("#featured-section").hidden = featured.length === 0;
     var grid = $("#channel-grid");
     grid.innerHTML = "";
     var q = state.search.trim().toLowerCase();
@@ -170,7 +175,7 @@
     setStatus(status, "טוען ערוצים…");
     return supabase
       .from("channels")
-      .select("id,name,url,description,category,image_url,created_at")
+      .select("id,name,url,description,category,image_url,featured,created_at")
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .then(function (res) {
@@ -322,6 +327,9 @@
       actions.appendChild(approve);
       actions.appendChild(reject);
     } else {
+      var feat = el("button", "btn", channel.featured ? "⭐ מומלץ ✓" : "סימון כמומלץ ⭐");
+      feat.addEventListener("click", function () { toggleFeatured(channel, feat); });
+      actions.appendChild(feat);
       var remove = el("button", "btn btn-danger", "הסרה מהאתר");
       remove.addEventListener("click", function () {
         if (window.confirm("להסיר את ״" + channel.name + "״ מהאתר?")) {
@@ -332,6 +340,21 @@
     }
     item.appendChild(actions);
     return item;
+  }
+
+  function toggleFeatured(channel, btn) {
+    var status = $("#admin-status");
+    btn.disabled = true;
+    supabase.from("channels").update({ featured: !channel.featured }).eq("id", channel.id)
+      .then(function (res) {
+        if (res.error) throw res.error;
+        setStatus(status, channel.featured ? "הוסר מהמומלצים." : "נוסף למומלצים ⭐", "success");
+        return Promise.all([refreshAdmin(), loadChannels()]);
+      }).catch(function (err) {
+        console.error(err);
+        btn.disabled = false;
+        setStatus(status, "הפעולה נכשלה: " + (err.message || err), "error");
+      });
   }
 
   function decide(channel, action, btn) {
@@ -361,7 +384,7 @@
       $("#admin-user").textContent = "מחובר כ־" + (session.user.email || "");
       return supabase
         .from("channels")
-        .select("id,name,url,description,category,image_url,status,created_at")
+        .select("id,name,url,description,category,image_url,status,featured,created_at")
         .order("created_at", { ascending: false })
         .then(function (r) {
           if (r.error) throw r.error;
