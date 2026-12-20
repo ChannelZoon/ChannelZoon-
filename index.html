@@ -40,6 +40,11 @@
         <h1>כל הערוצים, במקום אחד</h1>
         <p>בוחרים קטגוריה, מוצאים ערוץ שאוהבים ומצטרפים בלחיצה.</p>
         <input id="search" type="search" placeholder="🔍 חיפוש ערוץ…" autocomplete="off" />
+        <select id="sort" aria-label="מיון">
+          <option value="new">הכי חדשים</option>
+          <option value="rating">הכי מדורגים ⭐</option>
+          <option value="popular">הכי פופולריים</option>
+        </select>
       </div>
       <section id="daily-section" hidden>
         <h2 class="section-title">🌟 ערוץ היום</h2>
@@ -112,6 +117,9 @@
         <div id="pending-list" class="admin-list"></div>
         <p id="pending-empty" class="empty" hidden>אין ערוצים שממתינים לאישור 🎉</p>
 
+        <p id="admin-stats" class="muted"></p>
+        <h3>דיווחים על ערוצים</h3>
+        <div id="admin-reports" class="admin-list"></div>
         <h3>תגובות אחרונות</h3>
         <div id="admin-comments" class="admin-list"></div>
         <h3>ערוצים מאושרים (<span id="approved-count">0</span>)</h3>
