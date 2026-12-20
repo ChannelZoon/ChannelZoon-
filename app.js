@@ -143,7 +143,6 @@
     var meta = el("div", "card-meta");
     var avg = channel.rating_count ? (channel.rating_sum / channel.rating_count).toFixed(1) : null;
     meta.appendChild(el("span", null, avg ? "⭐ " + avg + " (" + channel.rating_count + ")" : "⭐ עדיין אין דירוג"));
-    meta.appendChild(el("span", null, "👥 " + (channel.clicks || 0) + " הצטרפויות"));
     card.appendChild(meta);
     var stars = el("div", "stars");
     var myRating = Number(localStorage.getItem("cz-rating-" + channel.id) || 0);
@@ -160,6 +159,15 @@
       })(i);
     }
     card.appendChild(stars);
+    var commentsBox = el("div", "comments");
+    commentsBox.hidden = true;
+    var commentsBtn = el("button", "btn btn-ghost", "💬 תגובות");
+    commentsBtn.addEventListener("click", function () {
+      commentsBox.hidden = !commentsBox.hidden;
+      if (!commentsBox.hidden && !commentsBox.dataset.loaded) loadComments(channel, commentsBox);
+    });
+    card.appendChild(commentsBtn);
+    card.appendChild(commentsBox);
 
     var actions = el("div", "card-actions");
     var join = el("a", "btn btn-join", "הצטרפות לערוץ");
@@ -180,6 +188,53 @@
     return card;
   }
 
+  function loadComments(channel, box) {
+    box.dataset.loaded = "1";
+    box.innerHTML = "";
+    var list = el("div", "comments-list");
+    box.appendChild(list);
+    var nameInput = el("input", "comment-name");
+    nameInput.placeholder = "השם שלך";
+    nameInput.maxLength = 40;
+    var textInput = el("input", "comment-text");
+    textInput.placeholder = "כתוב תגובה…";
+    textInput.maxLength = 300;
+    var send = el("button", "btn btn-primary", "שליחה");
+    send.addEventListener("click", function () {
+      var name = nameInput.value.trim() || "אנונימי";
+      var text = textInput.value.trim();
+      if (!text || !supabase) return;
+      send.disabled = true;
+      supabase.from("comments").insert({ channel_id: channel.id, name: name, text: text })
+        .then(function (res) {
+          if (res.error) throw res.error;
+          textInput.value = "";
+          delete box.dataset.loaded;
+          loadComments(channel, box);
+        })
+        .catch(function () { send.disabled = false; });
+    });
+    var form = el("div", "comment-form");
+    form.appendChild(nameInput);
+    form.appendChild(textInput);
+    form.appendChild(send);
+    box.appendChild(form);
+    if (!supabase) return;
+    supabase.from("comments").select("id,name,text,created_at").eq("channel_id", channel.id)
+      .order("created_at", { ascending: true })
+      .then(function (res) {
+        if (res.error) throw res.error;
+        (res.data || []).forEach(function (cm) {
+          var row = el("div", "comment");
+          row.appendChild(el("strong", null, cm.name + ": "));
+          row.appendChild(document.createTextNode(cm.text));
+          list.appendChild(row);
+        });
+        if (!(res.data || []).length) list.appendChild(el("p", "muted", "עדיין אין תגובות, היו ראשונים!"));
+      })
+      .catch(function () { list.appendChild(el("p", "muted", "לא הצלחנו לטעון תגובות.")); });
+  }
+
   function renderChannels() {
     var featured = state.channels.filter(function (c) { return c.featured; });
     var fGrid = $("#featured-grid");
@@ -188,11 +243,9 @@
     $("#featured-section").hidden = featured.length === 0;
     var dailyGrid = $("#daily-grid");
     dailyGrid.innerHTML = "";
-    if (state.channels.length) {
-      var dayIndex = Math.floor(Date.now() / 86400000) % state.channels.length;
-      dailyGrid.appendChild(channelCard(state.channels[dayIndex]));
-    }
-    $("#daily-section").hidden = state.channels.length === 0;
+    var daily = state.channels.filter(function (c) { return c.daily; })[0];
+    if (daily) dailyGrid.appendChild(channelCard(daily));
+    $("#daily-section").hidden = !daily;
     var grid = $("#channel-grid");
     grid.innerHTML = "";
     var q = state.search.trim().toLowerCase();
@@ -222,7 +275,7 @@
     setStatus(status, "טוען ערוצים…");
     return supabase
       .from("channels")
-      .select("id,name,url,description,category,image_url,featured,clicks,rating_sum,rating_count,created_at")
+      .select("id,name,url,description,category,image_url,featured,daily,clicks,rating_sum,rating_count,created_at")
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .then(function (res) {
@@ -374,6 +427,10 @@
       actions.appendChild(approve);
       actions.appendChild(reject);
     } else {
+      info.appendChild(el("p", null, "👥 " + (channel.clicks || 0) + " הצטרפויות"));
+      var dailyBtn = el("button", "btn", channel.daily ? "🌟 ערוץ היום ✓" : "קביעה כערוץ היום 🌟");
+      dailyBtn.addEventListener("click", function () { setDaily(channel, dailyBtn); });
+      actions.appendChild(dailyBtn);
       var feat = el("button", "btn", channel.featured ? "⭐ מומלץ ✓" : "סימון כמומלץ ⭐");
       feat.addEventListener("click", function () { toggleFeatured(channel, feat); });
       actions.appendChild(feat);
@@ -387,6 +444,25 @@
     }
     item.appendChild(actions);
     return item;
+  }
+
+  function setDaily(channel, btn) {
+    var status = $("#admin-status");
+    btn.disabled = true;
+    supabase.from("channels").update({ daily: false }).eq("daily", true)
+      .then(function () {
+        if (channel.daily) return { error: null };
+        return supabase.from("channels").update({ daily: true }).eq("id", channel.id);
+      })
+      .then(function (res) {
+        if (res && res.error) throw res.error;
+        setStatus(status, channel.daily ? "ערוץ היום בוטל." : "נקבע כערוץ היום 🌟", "success");
+        return Promise.all([refreshAdmin(), loadChannels()]);
+      }).catch(function (err) {
+        console.error(err);
+        btn.disabled = false;
+        setStatus(status, "הפעולה נכשלה: " + (err.message || err), "error");
+      });
   }
 
   function toggleFeatured(channel, btn) {
@@ -446,6 +522,27 @@
           var aList = $("#approved-list");
           aList.innerHTML = "";
           approved.forEach(function (c) { aList.appendChild(adminItem(c, false)); });
+          return supabase.from("comments").select("id,channel_id,name,text,created_at")
+            .order("created_at", { ascending: false }).limit(50)
+            .then(function (cr) {
+              var box = $("#admin-comments");
+              box.innerHTML = "";
+              (cr.data || []).forEach(function (cm) {
+                var row = el("div", "admin-item");
+                var info = el("div", "info");
+                var ch = r.data.filter(function (c) { return c.id === cm.channel_id; })[0];
+                info.appendChild(el("strong", null, (ch ? ch.name : "ערוץ") + " · " + cm.name));
+                info.appendChild(el("p", null, cm.text));
+                row.appendChild(info);
+                var del = el("button", "btn btn-danger", "מחיקת תגובה");
+                del.addEventListener("click", function () {
+                  supabase.from("comments").delete().eq("id", cm.id).then(refreshAdmin);
+                });
+                row.appendChild(del);
+                box.appendChild(row);
+              });
+              if (!(cr.data || []).length) box.appendChild(el("p", "empty", "אין תגובות עדיין."));
+            });
         });
     }).catch(function (err) {
       console.error(err);
