@@ -123,3 +123,6 @@ body {
 @media (max-width: 560px) {
   .header-inner { justify-content: center; }
 }
+
+.section-title { margin: 28px 0 4px; font-size: 1.4rem; }
+#featured-section .card { border: 2px solid var(--accent); }
