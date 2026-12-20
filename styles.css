@@ -217,3 +217,10 @@ body { font-size: 15px; }
 #status-prev { right: 0; }
 #status-next { left: 0; }
 .update-card { cursor: pointer; }
+
+#menu-btn { font-size: 1.7rem; line-height: 1; padding: 4px 14px; font-weight: 900; }
+
+.top-rank { font-size: 1.6rem; text-align: center; margin-bottom: 4px; }
+.stat-card { text-align: center; }
+.stat-card h3 { font-size: 2rem; color: var(--accent); }
+#view-faq .card { margin-bottom: 12px; }
