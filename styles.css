@@ -144,3 +144,28 @@ html.dark .nav-btn, html.dark .chip, html.dark .btn, html.dark #search, html.dar
 .comment-form { display: flex; gap: 6px; flex-wrap: wrap; }
 .comment-form input { padding: 9px 12px; border-radius: 999px; border: 1px solid #cfded4; background: var(--surface); color: var(--text); font-family: inherit; }
 .comment-text { flex: 1; min-width: 140px; }
+
+/* Compact layout */
+body { font-size: 15px; }
+.wrap { max-width: 960px; padding: 0 12px; }
+.header-inner { padding-top: 8px; padding-bottom: 8px; }
+.logo { font-size: 1.1rem; }
+.logo-mark { width: 26px; height: 26px; }
+.nav-btn { padding: 6px 12px; font-size: .88rem; }
+.hero { padding: 18px 0 4px; }
+.hero h1 { font-size: clamp(1.4rem, 4vw, 2rem); margin-bottom: 4px; }
+.hero p { margin-bottom: 12px; }
+#search { padding: 10px 16px; font-size: .95rem; }
+.section-title { margin: 18px 0 2px; font-size: 1.15rem; }
+.categories { margin: 12px 0 4px; gap: 6px; }
+.chip { padding: 5px 12px; font-size: .9rem; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 10px 0 24px; }
+.card { padding: 14px; gap: 7px; border-radius: 14px; }
+.card h3 { font-size: 1rem; }
+.card p { font-size: .92rem; }
+.avatar { width: 44px; height: 44px; font-size: 1.2rem; }
+.btn { padding: 7px 14px; font-size: .88rem; }
+.card-meta { font-size: .82rem; }
+.star { font-size: 1.05rem; }
+.view { padding: 14px 0 32px; }
+.site-footer { padding: 16px 12px 28px; }
