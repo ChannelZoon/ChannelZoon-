@@ -51,6 +51,8 @@
     ["browse", "submit", "admin"].forEach(function (v) {
       $("#view-" + v).hidden = v !== name;
     });
+    $("#view-channel").hidden = true;
+    if (name === "browse") history.replaceState(null, "", location.pathname);
     document.querySelectorAll(".nav-btn").forEach(function (btn) {
       btn.classList.toggle("active", btn.dataset.nav === name);
     });
@@ -192,12 +194,7 @@
     actions.appendChild(share);
     actions.appendChild(copyButton(channel.url));
     var pageBtn = el("button", "btn", "עמוד הערוץ");
-    pageBtn.addEventListener("click", function () {
-      var link = location.origin + location.pathname + "#channel=" + channel.id;
-      if (navigator.clipboard) navigator.clipboard.writeText(link);
-      pageBtn.textContent = "הקישור הועתק! ✓";
-      setTimeout(function () { pageBtn.textContent = "עמוד הערוץ"; }, 2000);
-    });
+    pageBtn.addEventListener("click", function () { openChannelPage(channel); });
     actions.appendChild(pageBtn);
     var reportBtn = el("button", "btn btn-ghost", "🚩 דיווח");
     reportBtn.addEventListener("click", function () {
@@ -211,6 +208,23 @@
     actions.appendChild(reportBtn);
     card.appendChild(actions);
     return card;
+  }
+
+  function openChannelPage(channel) {
+    location.hash = "channel=" + channel.id;
+    ["browse", "submit", "admin"].forEach(function (v) { $("#view-" + v).hidden = true; });
+    $("#view-channel").hidden = false;
+    var page = $("#channel-page");
+    page.innerHTML = "";
+    page.appendChild(channelCard(channel));
+    var link = location.origin + location.pathname + "#channel=" + channel.id;
+    $("#channel-share").href = "https://wa.me/?text=" + encodeURIComponent(channel.name + "\n" + link);
+    $("#channel-copy").onclick = function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(link);
+      $("#channel-copy").textContent = "הקישור הועתק! ✓";
+      setTimeout(function () { $("#channel-copy").textContent = "העתקת קישור לעמוד"; }, 2000);
+    };
+    window.scrollTo(0, 0);
   }
 
   function loadComments(channel, box) {
@@ -251,7 +265,15 @@
         if (res.error) throw res.error;
         (res.data || []).forEach(function (cm) {
           var row = el("div", "comment");
-          row.appendChild(el("strong", null, cm.name + (cm.is_admin ? " 👑 מנהל" : "") + ": "));
+          row.appendChild(el("strong", null, cm.name));
+          if (cm.is_admin) {
+            var badge = el("span", "verified-badge");
+            badge.title = "מנהל מאומת";
+            badge.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="#1d9bf0"/><path d="M8 12.5l2.5 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            row.appendChild(badge);
+            row.appendChild(el("span", "admin-label", "מנהל"));
+          }
+          row.appendChild(document.createTextNode(": "));
           row.appendChild(document.createTextNode(cm.text));
           list.appendChild(row);
         });
@@ -699,5 +721,12 @@
       state.isAdmin = Boolean(session);
     });
   }
-  loadChannels();
+  $("#channel-back").addEventListener("click", function () { showView("browse"); });
+  loadChannels().then(function () {
+    var m = location.hash.match(/channel=([0-9a-f-]{36})/i);
+    if (m) {
+      var ch = state.channels.filter(function (c) { return c.id === m[1]; })[0];
+      if (ch) openChannelPage(ch);
+    }
+  });
 })();
