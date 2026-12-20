@@ -169,3 +169,5 @@ body { font-size: 15px; }
 .star { font-size: 1.05rem; }
 .view { padding: 14px 0 32px; }
 .site-footer { padding: 16px 12px 28px; }
+
+#sort { padding: 9px 14px; border-radius: 999px; border: 1px solid #cfded4; background: var(--surface); color: var(--text); font-family: inherit; margin-top: 8px; }
