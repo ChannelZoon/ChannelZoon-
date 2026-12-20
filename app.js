@@ -158,10 +158,16 @@
         var star = el("button", "star" + (n <= myRating ? " on" : ""), "★");
         star.title = "דירוג " + n;
         star.addEventListener("click", function () {
-          if (localStorage.getItem("cz-rating-" + channel.id)) return;
           localStorage.setItem("cz-rating-" + channel.id, n);
-          if (supabase) supabase.from("ratings").insert({ channel_id: channel.id, stars: n })
-            .then(function () { return supabase.rpc("recalc_rating", { cid: channel.id }); })
+          if (!supabase) return;
+          var rid = localStorage.getItem("cz-rating-id-" + channel.id);
+          var op = rid
+            ? supabase.rpc("update_rating", { rid: rid, new_stars: n })
+            : supabase.from("ratings").insert({ channel_id: channel.id, stars: n }).select("id").single()
+                .then(function (res) {
+                  if (res.data) localStorage.setItem("cz-rating-id-" + channel.id, res.data.id);
+                });
+          op.then(function () { return supabase.rpc("recalc_rating", { cid: channel.id }); })
             .then(loadChannels);
         });
         stars.appendChild(star);
@@ -271,7 +277,6 @@
             badge.title = "מנהל מאומת";
             badge.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" fill="#1d9bf0"/><path d="M8 12.5l2.5 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
             row.appendChild(badge);
-            row.appendChild(el("span", "admin-label", "מנהל"));
           }
           row.appendChild(document.createTextNode(": "));
           row.appendChild(document.createTextNode(cm.text));
