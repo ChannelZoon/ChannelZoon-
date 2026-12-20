@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChannelZoon — כל הערוצים במקום אחד</title>
+  <meta name="description" content="ChannelZoon: מגלים ערוצים לפי קטגוריות, מוסיפים את הערוץ שלכם ומצטרפים בלחיצה אחת." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📣</text></svg>" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="#" data-nav="browse">📣 ChannelZoon</a>
+      <nav class="main-nav">
+        <button class="nav-btn active" data-nav="browse">גילוי ערוצים</button>
+        <button class="nav-btn" data-nav="submit">➕ הוספת ערוץ</button>
+        <button class="nav-btn" data-nav="admin">🔐 ניהול</button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="setup-banner" class="setup-banner wrap" hidden>
+    <strong>⚠️ האתר עדיין לא מחובר למסד הנתונים.</strong>
+    <span>חסרים פרטי Supabase בקובץ <code>config.js</code> — ראו את שלבי ההקמה ב־README.</span>
+  </div>
+
+  <main class="wrap">
+    <!-- ===== גילוי ערוצים ===== -->
+    <section id="view-browse" class="view">
+      <div class="hero">
+        <h1>כל הערוצים, במקום אחד 🦁</h1>
+        <p>בוחרים קטגוריה, מוצאים ערוץ שאוהבים ומצטרפים בלחיצה.</p>
+        <input id="search" type="search" placeholder="🔍 חיפוש ערוץ…" autocomplete="off" />
+      </div>
+      <div id="categories" class="categories" role="tablist"></div>
+      <p id="browse-status" class="status" role="status"></p>
+      <div id="channel-grid" class="grid"></div>
+      <p id="empty-state" class="empty" hidden>עדיין אין כאן ערוצים… אולי תוסיפו את הראשון? ➕</p>
+    </section>
+
+    <!-- ===== הוספת ערוץ ===== -->
+    <section id="view-submit" class="view" hidden>
+      <h2>הוספת ערוץ ➕</h2>
+      <p class="muted">ממלאים את הפרטים, והערוץ יופיע באתר אחרי אישור.</p>
+      <form id="submit-form" class="form" novalidate>
+        <label>שם הערוץ *
+          <input name="name" required minlength="2" maxlength="60" placeholder="לדוגמה: Gryffindor Empire 🦁" />
+        </label>
+        <label>קישור לערוץ *
+          <input name="url" required type="url" dir="ltr" placeholder="https://whatsapp.com/channel/…" />
+        </label>
+        <label>קטגוריה *
+          <select name="category" id="submit-category" required></select>
+        </label>
+        <label>תיאור *
+          <textarea name="description" required minlength="10" maxlength="300" rows="3"
+            placeholder="במה הערוץ עוסק? (לפחות 10 תווים)"></textarea>
+        </label>
+        <label>תמונת ערוץ (לא חובה)
+          <input name="image" type="file" accept="image/*" id="image-input" />
+        </label>
+        <div class="image-preview-row">
+          <div id="image-preview" class="avatar avatar-lg" hidden></div>
+          <button type="button" id="image-clear" class="btn btn-ghost" hidden>הסרת תמונה</button>
+        </div>
+        <button type="submit" class="btn btn-primary" id="submit-btn">שליחה לאישור</button>
+        <p id="submit-status" class="status" role="status"></p>
+      </form>
+    </section>
+
+    <!-- ===== ניהול ===== -->
+    <section id="view-admin" class="view" hidden>
+      <h2>ניהול 🔐</h2>
+
+      <form id="login-form" class="form">
+        <p class="muted">התחברות לבעל האתר בלבד.</p>
+        <label>מייל
+          <input name="email" type="email" required dir="ltr" autocomplete="username" />
+        </label>
+        <label>סיסמה
+          <input name="password" type="password" required dir="ltr" autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn btn-primary">התחברות</button>
+        <p id="login-status" class="status" role="status"></p>
+      </form>
+
+      <div id="admin-panel" hidden>
+        <div class="admin-head">
+          <span id="admin-user" class="muted"></span>
+          <button id="logout-btn" class="btn btn-ghost">התנתקות</button>
+        </div>
+
+        <h3>ממתינים לאישור (<span id="pending-count">0</span>)</h3>
+        <div id="pending-list" class="admin-list"></div>
+        <p id="pending-empty" class="empty" hidden>אין ערוצים שממתינים לאישור 🎉</p>
+
+        <h3>ערוצים מאושרים (<span id="approved-count">0</span>)</h3>
+        <div id="approved-list" class="admin-list"></div>
+        <p id="admin-status" class="status" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <span>ChannelZoon 📣</span>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
