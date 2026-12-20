@@ -18,11 +18,12 @@
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="logo" href="#" data-nav="browse">ChannelZoon</a>
+      <a class="logo" href="#" data-nav="browse"><svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#128c4a"/><path d="M14 30c6-9 14-13 20-13-1 7-5 15-13 19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="15" cy="31" r="3.5" fill="#fff"/></svg>ChannelZoon</a>
       <nav class="main-nav">
         <button class="nav-btn active" data-nav="browse">גילוי ערוצים</button>
         <button class="nav-btn" data-nav="submit">➕ הוספת ערוץ</button>
         <button class="nav-btn" data-nav="admin">🔐 ניהול</button>
+        <button class="nav-btn" id="theme-btn" type="button">🌙 מצב כהה</button>
       </nav>
     </div>
   </header>
@@ -40,6 +41,10 @@
         <p>בוחרים קטגוריה, מוצאים ערוץ שאוהבים ומצטרפים בלחיצה.</p>
         <input id="search" type="search" placeholder="🔍 חיפוש ערוץ…" autocomplete="off" />
       </div>
+      <section id="daily-section" hidden>
+        <h2 class="section-title">🌟 ערוץ היום</h2>
+        <div id="daily-grid" class="grid"></div>
+      </section>
       <section id="featured-section" hidden>
         <h2 class="section-title">⭐ מומלצים</h2>
         <div id="featured-grid" class="grid"></div>
