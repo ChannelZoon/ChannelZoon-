@@ -48,7 +48,7 @@
 
   // ---------- ניווט בין מסכים ----------
   function showView(name) {
-    ["browse", "submit", "admin"].forEach(function (v) {
+    ["browse", "submit", "admin", "updates"].forEach(function (v) {
       $("#view-" + v).hidden = v !== name;
     });
     $("#view-channel").hidden = true;
@@ -57,6 +57,7 @@
       btn.classList.toggle("active", btn.dataset.nav === name);
     });
     if (name === "admin") refreshAdmin();
+    if (name === "updates") loadUpdates();
   }
   document.querySelectorAll("[data-nav]").forEach(function (node) {
     node.addEventListener("click", function (e) {
@@ -218,7 +219,7 @@
 
   function openChannelPage(channel) {
     location.hash = "channel=" + channel.id;
-    ["browse", "submit", "admin"].forEach(function (v) { $("#view-" + v).hidden = true; });
+    ["browse", "submit", "admin", "updates"].forEach(function (v) { $("#view-" + v).hidden = true; });
     $("#view-channel").hidden = false;
     var page = $("#channel-page");
     page.innerHTML = "";
@@ -713,6 +714,70 @@
 
   $("#logout-btn").addEventListener("click", function () {
     supabase.auth.signOut().then(refreshAdmin);
+  });
+
+  $("#menu-btn").addEventListener("click", function () {
+    $("#drawer").hidden = !$("#drawer").hidden;
+  });
+  document.querySelectorAll("#drawer .drawer-item").forEach(function (b) {
+    b.addEventListener("click", function () { $("#drawer").hidden = true; });
+  });
+
+  function loadUpdates() {
+    $("#update-form").hidden = !state.isAdmin;
+    var list = $("#updates-list");
+    list.innerHTML = "";
+    if (!supabase) return;
+    supabase.from("updates").select("id,text,image_url,created_at")
+      .order("created_at", { ascending: false }).limit(50)
+      .then(function (res) {
+        (res.data || []).forEach(function (u) {
+          var card = el("article", "card update-card");
+          if (u.image_url) {
+            var img = el("img", "update-img");
+            img.src = u.image_url;
+            img.alt = "";
+            card.appendChild(img);
+          }
+          card.appendChild(el("p", null, u.text));
+          card.appendChild(el("span", "muted", new Date(u.created_at).toLocaleString("he-IL")));
+          if (state.isAdmin) {
+            var del = el("button", "btn btn-danger", "מחיקה");
+            del.addEventListener("click", function () {
+              supabase.from("updates").delete().eq("id", u.id).then(loadUpdates);
+            });
+            card.appendChild(del);
+          }
+          list.appendChild(card);
+        });
+        if (!(res.data || []).length) list.appendChild(el("p", "empty", "עדיין אין עדכונים."));
+      });
+  }
+
+  $("#update-send").addEventListener("click", function () {
+    var text = $("#update-text").value.trim();
+    var file = $("#update-image").files[0];
+    var status = $("#update-status");
+    if (!text && !file) { status.textContent = "כתוב משהו או בחר תמונה."; return; }
+    $("#update-send").disabled = true;
+    var upload = file
+      ? supabase.storage.from("channel-images").upload("updates/" + Date.now() + "-" + file.name, file)
+          .then(function (res) {
+            if (res.error) throw res.error;
+            return supabase.storage.from("channel-images").getPublicUrl(res.data.path).data.publicUrl;
+          })
+      : Promise.resolve(null);
+    upload.then(function (url) {
+      return supabase.from("updates").insert({ text: text, image_url: url });
+    }).then(function (res) {
+      if (res && res.error) throw res.error;
+      $("#update-text").value = "";
+      $("#update-image").value = "";
+      status.textContent = "פורסם! 🎉";
+      loadUpdates();
+    }).catch(function (err) {
+      status.textContent = "שגיאה: " + (err.message || err);
+    }).then(function () { $("#update-send").disabled = false; });
   });
 
   // ---------- התחלה ----------
