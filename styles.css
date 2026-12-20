@@ -182,3 +182,6 @@ body { font-size: 15px; }
   font-size: 1rem; padding: 5px 42px;
   box-shadow: 0 3px 10px rgba(11,107,56,.45);
 }
+
+.verified-badge { display: inline-flex; vertical-align: -3px; margin: 0 3px; }
+.admin-label { color: #1d9bf0; font-weight: 700; font-size: .85em; }
