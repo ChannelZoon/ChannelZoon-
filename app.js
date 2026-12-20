@@ -190,7 +190,7 @@
     join.target = "_blank";
     join.rel = "noopener noreferrer";
     join.addEventListener("click", function () {
-      if (supabase) supabase.rpc("increment_clicks", { cid: channel.id });
+      if (supabase) supabase.rpc("increment_clicks", { cid: channel.id }).then(function () {});
     });
     actions.appendChild(join);
     var share = el("a", "btn", "שיתוף בוואטסאפ");
