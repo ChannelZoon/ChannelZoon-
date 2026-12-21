@@ -245,3 +245,23 @@ body { font-size: 15px; }
   background: linear-gradient(135deg, #e8f7f1, #d2efe2); border: 1px solid #9fd8c3; color: #075e54; }
 html.dark #channel-owner, html.dark #channel-claim, html.dark #channel-copy, html.dark #channel-dice {
   background: linear-gradient(135deg, #123a32, #0d2c26); border-color: #1f5c4d; color: #a7e8d5; }
+
+/* Polished forms */
+.card form, form.card { display: flex; flex-direction: column; gap: 14px; }
+.card label, form.card label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; text-align: right; }
+input, textarea, select {
+  width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 1rem;
+  border-radius: 14px; border: 1.5px solid #b9d9cb; background: var(--surface);
+  color: var(--text); outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: #00a884; box-shadow: 0 0 0 3px rgba(0,168,132,.25);
+}
+html.dark input, html.dark textarea, html.dark select {
+  background: #12241e; border-color: #1f5c4d; color: #e6f4ee;
+}
+input[type="file"] { padding: 10px 14px; cursor: pointer; }
+input[type="file"]::file-selector-button {
+  background: linear-gradient(135deg, #00a884, #128c7e); color: #fff; border: 0;
+  border-radius: 10px; padding: 8px 16px; font-weight: 700; cursor: pointer; margin-left: 10px;
+}
