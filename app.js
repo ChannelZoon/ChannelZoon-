@@ -48,7 +48,7 @@
 
   // ---------- ניווט בין מסכים ----------
   function showView(name) {
-    ["browse", "submit", "admin", "updates", "top", "stats", "faq"].forEach(function (v) {
+    ["browse", "submit", "admin", "updates", "top", "stats", "faq", "contact"].forEach(function (v) {
       $("#view-" + v).hidden = v !== name;
     });
     $("#view-channel").hidden = true;
@@ -139,7 +139,10 @@
 
   function channelCard(channel) {
     var card = el("article", "card");
-    if (channel.created_at && (Date.now() - new Date(channel.created_at).getTime()) < 7 * 86400000) {
+    if (state.topIds && state.topIds.indexOf(channel.id) !== -1) {
+      card.appendChild(el("span", "top-badge", "🏆 TOP 5"));
+    }
+    if (channel.created_at && (Date.now() - new Date(channel.created_at).getTime()) < 1 * 86400000) {
       card.appendChild(el("span", "new-badge", "NEW"));
     }
     var head = el("div", "card-head");
@@ -201,6 +204,13 @@
     share.target = "_blank";
     share.rel = "noopener noreferrer";
     actions.appendChild(share);
+    if (state.topIds && state.topIds.indexOf(channel.id) !== -1) {
+      var topShare = el("a", "btn btn-gold", "🏆 שיתוף הטופ");
+      topShare.href = "https://wa.me/?text=" + encodeURIComponent("🏆 הערוץ שלנו בטופ 5 של ChannelZoon!! ⭐\n" + channel.name + "\n" + location.origin + location.pathname + "#channel=" + channel.id);
+      topShare.target = "_blank";
+      topShare.rel = "noopener noreferrer";
+      actions.appendChild(topShare);
+    }
     actions.appendChild(copyButton(channel.url));
     var pageBtn = el("button", "btn", "עמוד הערוץ");
     pageBtn.addEventListener("click", function () { openChannelPage(channel); });
@@ -222,7 +232,7 @@
   function openChannelPage(channel, fromRandom) {
     $("#channel-dice").hidden = !fromRandom;
     location.hash = "channel=" + channel.id;
-    ["browse", "submit", "admin", "updates", "top", "stats", "faq"].forEach(function (v) { $("#view-" + v).hidden = true; });
+    ["browse", "submit", "admin", "updates", "top", "stats", "faq", "contact"].forEach(function (v) { $("#view-" + v).hidden = true; });
     $("#view-channel").hidden = false;
     var page = $("#channel-page");
     page.innerHTML = "";
@@ -353,6 +363,11 @@
       .then(function (res) {
         if (res.error) throw res.error;
         state.channels = res.data || [];
+        state.topIds = state.channels.slice().sort(function (x, y) {
+          var ax = x.rating_count ? x.rating_sum / x.rating_count : 0;
+          var ay = y.rating_count ? y.rating_sum / y.rating_count : 0;
+          return ay - ax || (y.clicks || 0) - (x.clicks || 0);
+        }).slice(0, 5).map(function (c) { return c.id; });
         setStatus(status, "");
         renderCategories();
         renderChannels();
@@ -652,7 +667,27 @@
                     rbox.appendChild(row);
                   });
                   if (!(rr.data || []).length) rbox.appendChild(el("p", "empty", "אין דיווחים."));
-                  return supabase.from("ratings").select("id,channel_id,stars,created_at")
+                  return supabase.from("messages").select("id,name,text,created_at")
+                    .order("created_at", { ascending: false }).limit(50)
+                    .then(function (mr) {
+                      var mbox = $("#admin-messages");
+                      mbox.innerHTML = "";
+                      (mr.data || []).forEach(function (ms) {
+                        var row = el("div", "admin-item");
+                        var info = el("div", "info");
+                        info.appendChild(el("strong", null, ms.name));
+                        info.appendChild(el("p", null, ms.text));
+                        row.appendChild(info);
+                        var del = el("button", "btn btn-danger", "מחיקה");
+                        del.addEventListener("click", function () {
+                          supabase.from("messages").delete().eq("id", ms.id).then(refreshAdmin);
+                        });
+                        row.appendChild(del);
+                        mbox.appendChild(row);
+                      });
+                      if (!(mr.data || []).length) mbox.appendChild(el("p", "empty", "אין פניות."));
+                    })
+                    .then(function () { return supabase.from("ratings").select("id,channel_id,stars,created_at")
                     .order("created_at", { ascending: false }).limit(50)
                     .then(function (tr) {
                       var tbox = $("#admin-ratings");
@@ -684,7 +719,7 @@
                         tbox.appendChild(row);
                       });
                       if (!(tr.data || []).length) tbox.appendChild(el("p", "empty", "אין דירוגים עדיין."));
-                    });
+                    }); });
                 });
             });
         });
@@ -733,6 +768,7 @@
     if (!supabase) return;
     supabase.from("updates").select("id,text,image_url,created_at")
       .order("created_at", { ascending: false }).limit(50)
+      .gte("created_at", new Date(Date.now() - 86400000).toISOString())
       .then(function (res) {
         state.updates = res.data || [];
         (res.data || []).forEach(function (u, idx) {
@@ -861,6 +897,17 @@
     if (!state.channels.length) return;
     var c = state.channels[Math.floor(Math.random() * state.channels.length)];
     openChannelPage(c, true);
+  });
+
+  $("#contact-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("#contact-name").value.trim() || "אנונימי";
+    var text = $("#contact-text").value.trim();
+    if (!text || !supabase) return;
+    supabase.from("messages").insert({ name: name, text: text }).then(function (res) {
+      $("#contact-status").textContent = res.error ? "השליחה נכשלה, נסו שוב." : "נשלח למנהל! 🎉";
+      if (!res.error) $("#contact-text").value = "";
+    });
   });
 
   // ---------- התחלה ----------
