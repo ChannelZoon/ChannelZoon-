@@ -244,6 +244,25 @@
       $("#channel-copy").textContent = "הקישור הועתק! ✓";
       setTimeout(function () { $("#channel-copy").textContent = "העתקת קישור לעמוד"; }, 2000);
     };
+    $("#owner-form").hidden = true;
+    $("#owner-name").value = channel.name;
+    $("#owner-desc").value = channel.description;
+    $("#owner-status").textContent = "";
+    $("#channel-owner").onclick = function () { $("#owner-form").hidden = !$("#owner-form").hidden; };
+    $("#owner-form").onsubmit = function (e) {
+      e.preventDefault();
+      supabase.rpc("owner_update_channel", {
+        cid: channel.id, code: $("#owner-code").value.trim(),
+        new_name: $("#owner-name").value.trim(), new_desc: $("#owner-desc").value.trim()
+      }).then(function (res) {
+        if (res.error || res.data !== true) {
+          $("#owner-status").textContent = "הקוד לא נכון ❌";
+        } else {
+          $("#owner-status").textContent = "נשמר! 🎉";
+          loadChannels();
+        }
+      });
+    };
     window.scrollTo(0, 0);
   }
 
@@ -446,9 +465,11 @@
     var url = fields.namedItem("url").value.trim();
     var category = fields.namedItem("category").value;
     var description = fields.namedItem("description").value.trim();
+    var ownerCode = fields.namedItem("owner_code").value.trim();
 
     if (name.length < 2) return setStatus(status, "שם הערוץ קצר מדי.", "error");
     if (!/^https?:\/\/.+\..+/.test(url)) return setStatus(status, "הקישור לא נראה תקין — צריך קישור מלא שמתחיל ב־https://", "error");
+    if (ownerCode.length < 4) return setStatus(status, "הקוד הסודי קצר מדי (לפחות 4 תווים).", "error");
     if (description.length < 10) return setStatus(status, "התיאור קצר מדי (לפחות 10 תווים).", "error");
 
     btn.disabled = true;
@@ -470,7 +491,7 @@
       .then(function (imageUrl) {
         return supabase.from("channels").insert({
           name: name, url: url, category: category,
-          description: description, image_url: imageUrl, status: "pending",
+          description: description, image_url: imageUrl, status: "pending", owner_code: ownerCode,
         });
       })
       .then(function (res) {
