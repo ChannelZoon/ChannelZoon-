@@ -278,9 +278,22 @@
     };
     $("#owner-form").onsubmit = function (e) {
       e.preventDefault();
-      supabase.rpc("owner_update_channel", {
-        cid: channel.id, code: $("#owner-code").value.trim(),
-        new_name: $("#owner-name").value.trim(), new_desc: $("#owner-desc").value.trim()
+      var imgFile = $("#owner-image").files[0];
+      var imgPromise = Promise.resolve(null);
+      if (imgFile) {
+        var ipath = Date.now() + "-" + Math.random().toString(36).slice(2, 10) + ".jpg";
+        imgPromise = supabase.storage.from("channel-images").upload(ipath, imgFile)
+          .then(function (r) {
+            if (r.error) throw r.error;
+            return supabase.storage.from("channel-images").getPublicUrl(ipath).data.publicUrl;
+          });
+      }
+      imgPromise.then(function (imgUrl) {
+        return supabase.rpc("owner_update_channel", {
+          cid: channel.id, code: $("#owner-code").value.trim(),
+          new_name: $("#owner-name").value.trim(), new_desc: $("#owner-desc").value.trim(),
+          new_image: imgUrl
+        });
       }).then(function (res) {
         if (res.error || res.data !== true) {
           $("#owner-status").textContent = "הקוד לא נכון ❌";
