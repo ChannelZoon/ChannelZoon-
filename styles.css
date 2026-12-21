@@ -265,3 +265,5 @@ input[type="file"]::file-selector-button {
   background: linear-gradient(135deg, #00a884, #128c7e); color: #fff; border: 0;
   border-radius: 10px; padding: 8px 16px; font-weight: 700; cursor: pointer; margin-left: 10px;
 }
+.stars { direction: ltr; justify-content: flex-end; }
+.star { box-shadow: none !important; }
