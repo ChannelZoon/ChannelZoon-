@@ -232,3 +232,16 @@ body { font-size: 15px; }
 .btn-gold { background: linear-gradient(90deg, #d4a017, #ffd94d); color: #5c4300; font-weight: 800; }
 
 .claim-img { max-width: 220px; border-radius: 12px; display: block; margin-top: 6px; }
+
+/* Polished buttons */
+.btn { border-radius: 14px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,60,30,.12);
+  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(0,60,30,.18); filter: brightness(1.04); }
+.btn:active { transform: translateY(0); }
+.btn-primary, .btn-join { background: linear-gradient(135deg, #00a884, #128c7e); }
+.drawer-item { border-radius: 12px; font-weight: 600; }
+.drawer-item:hover { background: rgba(0,168,132,.12); }
+#channel-owner, #channel-claim, #channel-copy, #channel-dice {
+  background: linear-gradient(135deg, #e8f7f1, #d2efe2); border: 1px solid #9fd8c3; color: #075e54; }
+html.dark #channel-owner, html.dark #channel-claim, html.dark #channel-copy, html.dark #channel-dice {
+  background: linear-gradient(135deg, #123a32, #0d2c26); border-color: #1f5c4d; color: #a7e8d5; }
