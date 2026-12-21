@@ -245,10 +245,33 @@
       setTimeout(function () { $("#channel-copy").textContent = "העתקת קישור לעמוד"; }, 2000);
     };
     $("#owner-form").hidden = true;
+    $("#claim-form").hidden = true;
+    $("#claim-status").textContent = "";
+    $("#claim-form").onsubmit = function (e) {
+      e.preventDefault();
+      var code = $("#claim-code").value.trim();
+      var file = $("#claim-image").files[0];
+      if (!/^\d{6}$/.test(code)) { $("#claim-status").textContent = "הקוד חייב להיות 6 ספרות."; return; }
+      if (!file) { $("#claim-status").textContent = "צריך להעלות צילום הוכחה."; return; }
+      var path = "claims/" + Date.now() + "-" + Math.random().toString(36).slice(2, 10) + ".jpg";
+      supabase.storage.from("channel-images").upload(path, file)
+        .then(function (res) {
+          if (res.error) throw res.error;
+          var url = supabase.storage.from("channel-images").getPublicUrl(path).data.publicUrl;
+          return supabase.from("claims").insert({ channel_id: channel.id, code: code, image_url: url });
+        })
+        .then(function (res) {
+          $("#claim-status").textContent = res.error ? "השליחה נכשלה, נסו שוב." : "נשלח לאישור המנהל! 🎉";
+        })
+        .catch(function () { $("#claim-status").textContent = "השליחה נכשלה, נסו שוב."; });
+    };
     $("#owner-name").value = channel.name;
     $("#owner-desc").value = channel.description;
     $("#owner-status").textContent = "";
-    $("#channel-owner").onclick = function () { $("#owner-form").hidden = !$("#owner-form").hidden; };
+    $("#channel-owner").onclick = function () {
+      $("#owner-form").hidden = !$("#owner-form").hidden;
+      $("#claim-form").hidden = $("#owner-form").hidden;
+    };
     $("#owner-form").onsubmit = function (e) {
       e.preventDefault();
       supabase.rpc("owner_update_channel", {
@@ -632,6 +655,7 @@
         .order("created_at", { ascending: false })
         .then(function (r) {
           if (r.error) throw r.error;
+          state.allChannels = r.data;
           var pending = r.data.filter(function (c) { return c.status === "pending"; });
           var approved = r.data.filter(function (c) { return c.status === "approved"; });
           $("#pending-count").textContent = pending.length;
@@ -688,7 +712,35 @@
                     rbox.appendChild(row);
                   });
                   if (!(rr.data || []).length) rbox.appendChild(el("p", "empty", "אין דיווחים."));
-                  return supabase.from("messages").select("id,name,text,created_at")
+                  return supabase.from("claims").select("id,channel_id,code,image_url,created_at")
+                    .order("created_at", { ascending: false }).limit(50)
+                    .then(function (cr) {
+                      var cbox = $("#admin-claims");
+                      cbox.innerHTML = "";
+                      (cr.data || []).forEach(function (cl) {
+                        var ch = (state.allChannels || []).find(function (c) { return c.id === cl.channel_id; });
+                        var row = el("div", "admin-item");
+                        var info = el("div", "info");
+                        info.appendChild(el("strong", null, ch ? ch.name : cl.channel_id));
+                        var img = el("img", "claim-img"); img.src = cl.image_url; img.alt = "הוכחה";
+                        info.appendChild(img);
+                        row.appendChild(info);
+                        var ok = el("button", "btn btn-join", "אישור ✓");
+                        ok.addEventListener("click", function () {
+                          supabase.from("channels").update({ owner_code: cl.code }).eq("id", cl.channel_id)
+                            .then(function () { return supabase.from("claims").delete().eq("id", cl.id); })
+                            .then(refreshAdmin);
+                        });
+                        var no = el("button", "btn btn-danger", "דחייה");
+                        no.addEventListener("click", function () {
+                          supabase.from("claims").delete().eq("id", cl.id).then(refreshAdmin);
+                        });
+                        row.appendChild(ok); row.appendChild(no);
+                        cbox.appendChild(row);
+                      });
+                      if (!(cr.data || []).length) cbox.appendChild(el("p", "empty", "אין בקשות בעלות."));
+                    })
+                    .then(function () { return supabase.from("messages").select("id,name,text,created_at")
                     .order("created_at", { ascending: false }).limit(50)
                     .then(function (mr) {
                       var mbox = $("#admin-messages");
@@ -740,7 +792,7 @@
                         tbox.appendChild(row);
                       });
                       if (!(tr.data || []).length) tbox.appendChild(el("p", "empty", "אין דירוגים עדיין."));
-                    }); });
+                    }); }); });
                 });
             });
         });
