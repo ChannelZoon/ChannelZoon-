@@ -80,7 +80,6 @@
       <div class="channel-page-actions">
         <button id="channel-dice" class="btn" hidden>🎲 הגרלה שוב</button>
         <button id="channel-copy" class="btn">העתקת קישור לעמוד</button>
-        <button id="channel-claim-btn" class="btn">📸 אני מנהל הערוץ — בקשת קוד</button>
         <button id="channel-owner" class="btn">🔑 ניהול הערוץ שלי</button>
         <button id="channel-claim" class="btn">📸 אני מנהל הערוץ — בקשת קוד</button>
         <a id="channel-share" class="btn btn-primary" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
@@ -96,6 +95,7 @@
         <label>הקוד הסודי של הערוץ <input id="owner-code" placeholder="הקוד שבחרת בהגשה" /></label>
         <label>שם הערוץ <input id="owner-name" maxlength="60" /></label>
         <label>תיאור <textarea id="owner-desc" rows="3" maxlength="300"></textarea></label>
+        <label>תמונה חדשה (לא חובה) <input id="owner-image" type="file" accept="image/*" /></label>
         <button class="btn btn-primary" type="submit">שמירת שינויים</button>
         <p id="owner-status" class="muted"></p>
       </form>
@@ -231,6 +231,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
