@@ -224,3 +224,9 @@ body { font-size: 15px; }
 .stat-card { text-align: center; }
 .stat-card h3 { font-size: 2rem; color: var(--accent); }
 #view-faq .card { margin-bottom: 12px; }
+
+.top-badge { position: absolute; top: 10px; right: 10px; z-index: 2;
+  background: linear-gradient(90deg, #d4a017, #ffd94d); color: #5c4300;
+  font-weight: 900; font-size: .8rem; padding: 4px 12px; border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(212,160,23,.5); }
+.btn-gold { background: linear-gradient(90deg, #d4a017, #ffd94d); color: #5c4300; font-weight: 800; }
