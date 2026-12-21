@@ -270,7 +270,11 @@
     $("#owner-status").textContent = "";
     $("#channel-owner").onclick = function () {
       $("#owner-form").hidden = !$("#owner-form").hidden;
-      $("#claim-form").hidden = $("#owner-form").hidden;
+      if (!$("#owner-form").hidden) $("#claim-form").hidden = true;
+    };
+    $("#channel-claim").onclick = function () {
+      $("#claim-form").hidden = !$("#claim-form").hidden;
+      if (!$("#claim-form").hidden) $("#owner-form").hidden = true;
     };
     $("#owner-form").onsubmit = function (e) {
       e.preventDefault();
@@ -344,19 +348,20 @@
   }
 
   function renderChannels() {
+    var q = state.search.trim().toLowerCase();
+    var searching = q.length > 0 || state.category !== "הכל";
     var featured = state.channels.filter(function (c) { return c.featured; });
     var fGrid = $("#featured-grid");
     fGrid.innerHTML = "";
     featured.forEach(function (c) { fGrid.appendChild(channelCard(c)); });
-    $("#featured-section").hidden = featured.length === 0;
+    $("#featured-section").hidden = searching || featured.length === 0;
     var dailyGrid = $("#daily-grid");
     dailyGrid.innerHTML = "";
     var daily = state.channels.filter(function (c) { return c.daily; })[0];
     if (daily) dailyGrid.appendChild(channelCard(daily));
-    $("#daily-section").hidden = !daily;
+    $("#daily-section").hidden = searching || !daily;
     var grid = $("#channel-grid");
     grid.innerHTML = "";
-    var q = state.search.trim().toLowerCase();
     var visible = state.channels.filter(function (c) {
       if (state.category !== "הכל" && c.category !== state.category) return false;
       if (!q) return true;
