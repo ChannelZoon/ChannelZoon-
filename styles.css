@@ -267,3 +267,5 @@ input[type="file"]::file-selector-button {
 }
 .stars { direction: ltr; justify-content: flex-end; }
 .star { box-shadow: none !important; }
+.star:hover { color: #c9d4cc; }
+.star.on:hover { color: #f5a623; }
