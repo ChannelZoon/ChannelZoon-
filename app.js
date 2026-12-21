@@ -140,7 +140,7 @@
   function channelCard(channel) {
     var card = el("article", "card");
     if (state.topIds && state.topIds.indexOf(channel.id) !== -1) {
-      card.appendChild(el("span", "top-badge", "🏆 TOP 5"));
+      card.appendChild(el("span", "top-badge", "🏆 מקום " + (state.topIds.indexOf(channel.id) + 1) + " בטופ 5"));
     }
     if (channel.created_at && (Date.now() - new Date(channel.created_at).getTime()) < 1 * 86400000) {
       card.appendChild(el("span", "new-badge", "NEW"));
@@ -206,7 +206,7 @@
     actions.appendChild(share);
     if (state.topIds && state.topIds.indexOf(channel.id) !== -1) {
       var topShare = el("a", "btn btn-gold", "🏆 שיתוף הטופ");
-      topShare.href = "https://wa.me/?text=" + encodeURIComponent("🏆 הערוץ שלנו בטופ 5 של ChannelZoon!! ⭐\n" + channel.name + "\n" + location.origin + location.pathname + "#channel=" + channel.id);
+      topShare.href = "https://wa.me/?text=" + encodeURIComponent("🏆 הערוץ שלנו מקום " + (state.topIds.indexOf(channel.id) + 1) + " בטופ 5 של ChannelZoon!! ⭐\n" + channel.name + "\n" + location.origin + location.pathname + "#channel=" + channel.id);
       topShare.target = "_blank";
       topShare.rel = "noopener noreferrer";
       actions.appendChild(topShare);
