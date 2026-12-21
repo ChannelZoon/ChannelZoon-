@@ -357,9 +357,7 @@
     var grid = $("#channel-grid");
     grid.innerHTML = "";
     var q = state.search.trim().toLowerCase();
-    var hashMatch = location.hash.match(/channel=([0-9a-f-]{36})/i);
     var visible = state.channels.filter(function (c) {
-      if (hashMatch) return c.id === hashMatch[1];
       if (state.category !== "הכל" && c.category !== state.category) return false;
       if (!q) return true;
       return (c.name + " " + c.description + " " + c.category).toLowerCase().indexOf(q) !== -1;
