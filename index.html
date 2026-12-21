@@ -83,6 +83,13 @@
         <button id="channel-owner" class="btn">🔑 ניהול הערוץ שלי</button>
         <a id="channel-share" class="btn btn-primary" target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
       </div>
+      <form id="claim-form" class="card" hidden>
+        <p>מנהל הערוץ? בחר קוד של 6 ספרות והעלה צילום מסך שמוכיח שאתה מנהל. אחרי אישור המנהל הקוד יעבוד.</p>
+        <label>קוד 6 ספרות <input id="claim-code" inputmode="numeric" maxlength="6" placeholder="123456" /></label>
+        <label>צילום הוכחה <input id="claim-image" type="file" accept="image/*" required /></label>
+        <button class="btn btn-primary" type="submit">שליחה לאישור</button>
+        <p id="claim-status" class="muted"></p>
+      </form>
       <form id="owner-form" class="card" hidden>
         <label>הקוד הסודי של הערוץ <input id="owner-code" placeholder="הקוד שבחרת בהגשה" /></label>
         <label>שם הערוץ <input id="owner-name" maxlength="60" /></label>
@@ -199,6 +206,8 @@
         <p id="pending-empty" class="empty" hidden>אין ערוצים שממתינים לאישור 🎉</p>
 
         <p id="admin-stats" class="muted"></p>
+        <h3>🔑 בקשות בעלות על ערוץ</h3>
+        <div id="admin-claims" class="admin-list"></div>
         <h3>📩 פניות למנהל</h3>
         <div id="admin-messages" class="admin-list"></div>
         <h3>דירוגי כוכבים אחרונים</h3>
@@ -220,6 +229,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
