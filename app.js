@@ -165,14 +165,21 @@
         star.title = "דירוג " + n;
         star.addEventListener("click", function () {
           localStorage.setItem("cz-rating-" + channel.id, n);
+          Array.prototype.forEach.call(stars.children, function (b, idx) {
+            b.classList.toggle("on", idx < n);
+          });
           if (!supabase) return;
           var rid = localStorage.getItem("cz-rating-id-" + channel.id);
+          var insertNew = function () {
+            return supabase.from("ratings").insert({ channel_id: channel.id, stars: n }).select("id").single()
+              .then(function (res) {
+                if (res.data) localStorage.setItem("cz-rating-id-" + channel.id, res.data.id);
+              });
+          };
           var op = rid
             ? supabase.rpc("update_rating", { rid: rid, new_stars: n })
-            : supabase.from("ratings").insert({ channel_id: channel.id, stars: n }).select("id").single()
-                .then(function (res) {
-                  if (res.data) localStorage.setItem("cz-rating-id-" + channel.id, res.data.id);
-                });
+                .then(function (res) { if (res.error) return insertNew(); })
+            : insertNew();
           op.then(function () { return supabase.rpc("recalc_rating", { cid: channel.id }); })
             .then(loadChannels);
         });
